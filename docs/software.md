@@ -18,10 +18,12 @@ SHA-256 `d9c0f2580ced0862ff6dcb00d70e281182207ebae1599e32bb2a201c7124c84a`.
 
 ## Firmwares analizados
 
+Nombres exactos y SHA-256 de los archivos: ver [README → Archivos de firmware](../README.md#archivos-de-firmware).
+
 | Firmware | Qué es | Uso en este repo |
 |---|---|---|
-| `v1016-EB-AGCF-LPDDR3-2G` (`aml_upgrade_package.img`) | Firmware de fábrica de la T95Z Plus. Android 7.1.2, `T5ZPLP1016`, placa `q201_6255`. Árboles de 1 GB y 2 GB. | De aquí sale el `libbt-vendor.so` Broadcom del fix. |
-| `sbx_sunvell_t95z_plus_2_16_atv_9_21` | slimBOXtv ATV 9.21 para T95Z Plus (2/16). Trae OpenVFD y un `libbt-vendor.so` Broadcom de Android 9 (37 020 bytes). | Solo análisis. Su kernel es idéntico al instalado. No se instaló (ver [hardware.md](hardware.md#memoria-ddr-y-estabilidad)). |
+| `v1016-EB-AGCF-LPDDR3-2G.rar` → `aml_upgrade_package.img` | Firmware de fábrica de la T95Z Plus. Android 7.1.2, `T5ZPLP1016`, placa `q201_6255`. Árboles de 1 GB y 2 GB. | De aquí sale el `libbt-vendor.so` Broadcom del fix. |
+| `sbx_sunvell_t95z_plus_2_16_atv_9_21.zip` | slimBOXtv ATV 9.21 para T95Z Plus (2/16). Trae OpenVFD y un `libbt-vendor.so` Broadcom de Android 9 (37 020 bytes). | Solo análisis. Su kernel es idéntico al instalado. No se instaló (ver [hardware.md](hardware.md#memoria-ddr-y-estabilidad)). |
 
 ### Dos drivers Broadcom posibles
 
