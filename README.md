@@ -1,10 +1,10 @@
-# T95Z Plus (placa 221P) con Android 9: qué sistema funciona, fix de Bluetooth y posible fix del display LED
+# T95Z Plus (placa 221P) con Android 9: qué sistema funciona, fix de Bluetooth y fix del display LED
 
 Guía para la **Sunvell T95Z Plus** (Amlogic S912, placa **221P V1.1**, 2 GB LPDDR3, Wi-Fi/BT **AP6255**):
 
 1. **[Qué sistema operativo funciona](#qué-sistema-operativo-funciona)** en esta placa y con qué límite.
 2. **[Fix de Bluetooth](#fix-de-bluetooth)**: probado en la caja.
-3. **[Posible fix del display LED](#posible-fix-del-display-led)**: procedimiento documentado, **no probado**.
+3. **[Fix del display LED](#fix-del-display-led)**: probado en la caja (escribe el device tree).
 
 | | |
 |---|---|
@@ -16,7 +16,7 @@ Guía para la **Sunvell T95Z Plus** (Amlogic S912, placa **221P V1.1**, 2 GB LPD
 
 | Sistema | Estado en la 221P | Notas |
 |---|---|---|
-| **slimBOXtv ATV 9.20 (versión H96 Pro)**, build `PI.2603` | ✅ **Funciona**, es el que se usa | Estable reproduciendo **hasta 1080p**. Bluetooth requiere [este fix](#fix-de-bluetooth). Display LED apagado. |
+| **slimBOXtv ATV 9.20 (versión H96 Pro)**, build `PI.2603` | ✅ **Funciona**, es el que se usa | Estable reproduciendo **hasta 1080p**. Bluetooth y display LED funcionan con los fixes de este repo ([Bluetooth](#fix-de-bluetooth), [LED](#fix-del-display-led)). |
 | Firmware de fábrica `T5ZPLP1016` (Android 7.1.2) | ✅ Funciona (es el original) | Bluetooth y display LED funcionan, pero el sistema es viejo. De aquí sale el driver del fix. |
 | slimBOXtv ATV 9.21 para T95Z Plus | ⚠️ **No recomendado**, no se instaló | Trae Bluetooth y LED, pero su cargador configura la DDR a 912 (fábrica 720) y su DTB es de 3 GB. Sin confirmar para 221P/LPDDR3. [Detalles](docs/hardware.md#memoria-ddr-y-estabilidad). |
 
@@ -171,46 +171,53 @@ python scripts/aml_unpack.py aml_upgrade_package.img out system   # desempaqueta
 sha256sum libbt-vendor.so                                         # debe coincidir con el de arriba
 ```
 
-# Posible fix del display LED
+# Fix del display LED
 
-**Estado: no probado.** El paso clave escribe el device tree de la caja y puede dejarla sin arrancar.
-Todo el detalle está en **[docs/leds.md](docs/leds.md)**.
+**Estado: probado.** La caja arranca normal y el reloj frontal muestra la hora bien. El fix escribe el device tree;
+lee los riesgos y el procedimiento en **[docs/leds.md](docs/leds.md)** antes de aplicarlo.
 
 En resumen:
 
-- El reloj frontal (controlador tipo FD628) lo maneja el driver libre **OpenVFD**. El `openvfd.ko` del SlimBOX 9.21
-  de T95Z Plus es del mismo kernel y **carga** en el 9.20 de H96 Pro.
-- No se activa porque el DTB de H96 Pro no tiene el nodo `compatible = "open,vfd"`, y el kernel no admite overlays.
-- `scripts/dtb_add_openvfd.py` genera el DTB con ese nodo. Se probó sobre una copia del DTB de la caja: solo agrega
-  3 propiedades y no cambia nada más.
-- Faltaría escribir ese DTB en `/dev/dtb`, instalar el módulo y `OpenVFDService` (pines CLK 71, DAT 72, STB 70)
-  y reiniciar. Ese paso no se ha hecho.
+- El reloj frontal (controlador **FD628**) lo maneja el driver libre **OpenVFD**. El `openvfd.ko` del SlimBOX 9.21
+  de T95Z Plus es del mismo kernel y carga en el 9.20 de H96 Pro.
+- Sin más, no se activa: el DTB de H96 Pro no tiene el nodo `compatible = "open,vfd"`, y el kernel no admite overlays.
+- `scripts/dtb_add_openvfd.py` genera el DTB con ese nodo (solo agrega 3 propiedades). Después se instalan el módulo
+  y `OpenVFDService` (pines CLK 71, DAT 72, STB 70) y se reinicia.
 
+```bash
+bash scripts/install-leds.sh RUTA/openvfd.ko RUTA/OpenVFDService   # respalda, instala, escribe y verifica el DTB, reinicia
+bash scripts/revert-leds.sh                                         # vuelve al DTB original
+```
 
+Los dos binarios no están en el repo; [docs/leds.md](docs/leds.md#archivos-necesarios) explica cómo sacarlos del SlimBOX 9.21.
 # Documentación y contenido del repo
 
 | Documento | Contenido |
 |---|---|
 | [docs/diagnostico.md](docs/diagnostico.md) | Cómo se encontró la causa del fallo de Bluetooth, con los logs reales |
-| [docs/leds.md](docs/leds.md) | Posible fix del display LED: qué se comprobó, procedimiento, riesgos y cómo revertir |
+| [docs/leds.md](docs/leds.md) | Fix del display LED: por qué no funcionaba, resultado de la prueba, procedimiento, riesgos y cómo revertir |
 | [docs/hardware.md](docs/hardware.md) | Placa, SoC, RAM, eMMC, AP6255, display, análisis de la DDR, notas de estabilidad y pruebas de video |
 | [docs/software.md](docs/software.md) | ROM instalada, firmwares analizados, los dos drivers Broadcom posibles, herramientas usadas y otros ajustes de la caja |
 
 ## Archivos
 
 ```
-fix/
+fix/                                       (Bluetooth)
   vendor/lib/libbt-vendor.so               driver Broadcom (del firmware de fábrica T95Z Plus)
   vendor/etc/bluetooth/bt_vendor.conf      config con la ruta del firmware
   system/etc/bluetooth/bt_vendor.conf      la misma config, en la ruta que el driver lee
+fix-leds/
+  vendor/etc/init/openvfd.rc               carga openvfd.ko con los pines de la T95Z Plus y arranca el servicio
 scripts/
   install.sh                               instala el fix por ADB, con respaldo y verificación
   revert.sh                                vuelve al estado original
   aml_unpack.py                            extrae particiones de un aml_upgrade_package.img
   dtb_add_openvfd.py                       genera un DTB con el nodo openvfd (para el fix del LED)
+  install-leds.sh                          instala el fix del LED por ADB, con respaldo y verificación
+  revert-leds.sh                           vuelve al DTB original y quita el fix del LED
 docs/
   diagnostico.md                           cómo se encontró la causa, con logs
-  leds.md                                  posible fix del display LED (no probado)
+  leds.md                                  fix del display LED
   hardware.md                              hardware de la caja, DDR y estabilidad
   software.md                              ROM, firmwares, herramientas y otros ajustes
 ```

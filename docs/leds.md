@@ -1,8 +1,10 @@
-# Posible fix del display LED (reloj frontal) — NO PROBADO
+# Fix del display LED (reloj frontal)
 
-> **Estado: procedimiento propuesto, no probado en hardware.** El paso 3 escribe el device tree de la caja.
-> Si sale mal, la caja puede no arrancar, y en esta placa (221P, LPDDR3) **no hay una recuperación probada**
-> con USB Burning Tool (ver [hardware.md](hardware.md#memoria-ddr-y-estabilidad)). Hazlo solo si aceptas ese riesgo.
+> **Estado: probado en una caja** (T95Z Plus 221P V1.1 con SlimBOX ATV 9.20 de H96 Pro, 28 dic 2026).
+> Arranca normal y el reloj muestra la hora bien.
+>
+> Aun así, el paso 4 escribe el device tree. Si en otra caja sale mal, puede no arrancar, y entonces solo queda
+> reinstalar con USB Burning Tool. Ten a mano el firmware para volver ([README → Archivos de firmware](../README.md#archivos-de-firmware)).
 
 ## Por qué no funciona hoy
 
@@ -15,7 +17,7 @@
 El driver de fábrica no se puede pasar a otro kernel. OpenVFD sí: es un driver libre (GPL, de Arthur Liberman)
 y el `openvfd.ko` del SlimBOX 9.21 está compilado para el mismo kernel (`vermagic=4.9.y SMP preempt mod_unload modversions ARMv7`).
 
-## Lo que ya se comprobó
+## Lo que se comprobó antes de aplicarlo
 
 1. `openvfd.ko` **carga** en el SlimBOX H96 Pro (`insmod`, código de salida 0) con los parámetros de la T95Z Plus.
 2. El driver queda registrado (`/sys/bus/platform/drivers/openvfd`), pero **no se enlaza a ningún dispositivo**:
@@ -34,7 +36,24 @@ y el `openvfd.ko` del SlimBOX 9.21 está compilado para el mismo kernel (`vermag
 5. `scripts/dtb_add_openvfd.py` genera el DTB modificado. Probado sobre una copia del DTB de la caja: el resultado es
    idéntico al original salvo por esas 3 propiedades (1863 → 1866 propiedades, 58 997 → 59 077 bytes).
 
-Lo que **falta probar**: escribir ese DTB en la caja, arrancar con él y ver encenderse el reloj.
+## Resultado en la caja
+
+1. DTB original respaldado: SHA-256 `7412b8314db641486cf8f978756b817e02f0b9648f8302a1c27521158839d459` (58 997 bytes útiles).
+2. DTB con el nodo: SHA-256 `ba079630c1432d60dd7beccc685fc35342fb9f8b5ef5c0a573407c898c46bf02` (59 077 bytes).
+   Tras escribirlo en `/dev/dtb`, la relectura coincidió byte a byte.
+3. Reinicio: arranque completo (`sys.boot_completed=1`) en unos 40 s.
+4. Después del reinicio:
+   ```
+   /proc/device-tree/openvfd/compatible = open,vfd
+   OpenVFD: "periphs-banks" chip found.  base = 401, pin count = 100, pin = 71, offset = 472
+   OpenVFD: "periphs-banks" chip found.  base = 401, pin count = 100, pin = 72, offset = 473
+   OpenVFD: "periphs-banks" chip found.  base = 401, pin count = 100, pin = 70, offset = 471
+   OpenVFD: Select FD628 controller
+   OpenVFD: SPI 3-wire interface intialized (LSB mode)
+   /dev/openvfd  y  /sys/class/leds/openvfd/  presentes
+   init.svc.OpenVFDService = running
+   ```
+5. **El reloj frontal enciende y muestra la hora correctamente.** Bluetooth sigue funcionando.
 
 ## Archivos necesarios
 
@@ -58,7 +77,9 @@ vfd_gpio_clk=0,71,0 vfd_gpio_dat=0,72,0 vfd_gpio_stb=0,70,0
 vfd_chars=0,1,2,3,4 vfd_dot_bits=0,1,2,3,4,5,6 vfd_display_type=0x01,0x00,0x00,0x00
 ```
 
-## Procedimiento propuesto
+## Procedimiento
+
+Automático: `bash scripts/install-leds.sh RUTA/openvfd.ko RUTA/OpenVFDService`. A mano:
 
 En la caja, como root (`adb shell`, luego `su`).
 
@@ -141,13 +162,14 @@ mount -o ro,remount /vendor
 reboot
 ```
 
-Si la caja **no arranca** tras el paso 4, solo queda reinstalar con USB Burning Tool. En esta placa eso no está
-probado, y los firmwares disponibles traen otros parámetros de DDR.
+Si la caja **no arranca** tras el paso 4, solo queda reinstalar con USB Burning Tool.
 
-## Dudas abiertas
+Con script: `bash scripts/revert-leds.sh`.
 
-- Cómo guarda exactamente `/dev/dtb` los datos en la eMMC (copias y suma de comprobación) en este SlimBOX.
-  El driver de Amlogic lo gestiona al escribir, pero no se ha verificado en esta caja.
-- Que los GPIO 70, 71 y 72 no estén ocupados por otra función en el DTB de H96 Pro. En la T95Z Plus son los del display.
-- Si `OpenVFDService` del 9.21 funciona sin otros cambios. Solo depende de `libc`, `libm` y `libdl`, y lee
-  `/dev/openvfd`, `/sys/class/leds/openvfd/*`, la temperatura y el estado de red.
+## Notas
+
+- `/dev/dtb` acepta la escritura del DTB plano (sin el relleno `0xFF`); el driver de Amlogic lo guarda en la eMMC.
+  La relectura devuelve el DTB nuevo seguido de relleno.
+- Si se reinstala el SlimBOX, se sobrescriben el DTB y `/vendor`, y hay que volver a aplicar el fix.
+- `OpenVFDService` solo depende de `libc`, `libm` y `libdl`. Lee `/dev/openvfd`, `/sys/class/leds/openvfd/*`,
+  la temperatura y el estado de red.

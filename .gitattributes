@@ -2,3 +2,4 @@
 *.py text eol=lf
 *.conf text eol=lf
 *.so binary
+*.rc text eol=lf

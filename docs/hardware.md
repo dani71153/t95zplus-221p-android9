@@ -14,7 +14,7 @@ y del análisis de los firmwares. Lo que no se pudo confirmar está marcado como
 | Almacenamiento | eMMC ~16 GB (`mmcblk0`, 30 597 120 sectores, nombre `58A431`, manfid `0xd6`) | `/sys/block/mmcblk0` |
 | Wi-Fi / Bluetooth | **AP6255** = Broadcom **BCM4345** (Wi-Fi 802.11ac + BT 4.x) | SDIO `02D0:A9BF`, firmware `fw_bcm43455c0_ag.bin`, `BCM4345C0.hcd` |
 | Bus del Bluetooth | UART `/dev/ttyS1`, hasta 2 000 000 baudios | log de `bt_hwcfg` |
-| Display frontal | Reloj LED de 4 dígitos con controlador tipo **FD628** | firmware de fábrica (`FD628_Demo`, `/dev/qbled_dev`) |
+| Display frontal | Reloj LED de 4 dígitos con controlador **FD628** | firmware de fábrica (`FD628_Demo`, `/dev/qbled_dev`) y OpenVFD (`Select FD628 controller`) |
 | Salida de video | HDMI, en uso a 1080p 60 Hz | `/sys/class/display/mode` |
 | Device tree en uso | `gxm_q201_2g` | `/proc/device-tree/amlogic-dt-id` |
 
@@ -32,7 +32,7 @@ y del análisis de los firmwares. Lo que no se pudo confirmar está marcado como
   más `libqbled.so` y la herramienta `/system/bin/FD628_Demo`.
 - El SlimBOX específico de T95Z Plus lo maneja con **OpenVFD** y estos pines:
   `vfd_gpio_clk=0,71,0 vfd_gpio_dat=0,72,0 vfd_gpio_stb=0,70,0 vfd_chars=0,1,2,3,4 vfd_dot_bits=0,1,2,3,4,5,6 vfd_display_type=0x01,0x00,0x00,0x00`.
-- En el SlimBOX de H96 Pro no funciona. Posible fix, no probado: [leds.md](leds.md).
+- En el SlimBOX de H96 Pro no funciona de serie. Con el [fix del LED](leds.md) funciona: OpenVFD detecta el FD628 por SPI de 3 hilos en esos pines.
 
 ## Memoria (DDR) y estabilidad
 
