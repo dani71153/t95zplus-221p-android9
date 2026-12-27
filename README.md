@@ -1,17 +1,45 @@
-# Fix de Bluetooth para T95Z Plus con SlimBOX ATV 9 (firmware de H96 Pro)
+# T95Z Plus (placa 221P) con Android 9: qué sistema funciona, fix de Bluetooth y posible fix del display LED
 
-Hace funcionar el Bluetooth en una **Sunvell T95Z Plus** (Amlogic S912, módulo Wi-Fi/BT **AP6255 / Broadcom BCM4345**)
-que tiene instalado **slimBOXtv ATV 9.20** en su versión para **H96 Pro**.
+Guía para la **Sunvell T95Z Plus** (Amlogic S912, placa **221P V1.1**, 2 GB LPDDR3, Wi-Fi/BT **AP6255**):
+
+1. **[Qué sistema operativo funciona](#qué-sistema-operativo-funciona)** en esta placa y con qué límite.
+2. **[Fix de Bluetooth](#fix-de-bluetooth)**: probado en la caja.
+3. **[Posible fix del display LED](#posible-fix-del-display-led)**: procedimiento documentado, **no probado**.
 
 | | |
 |---|---|
-| Caja | Sunvell T95Z Plus, placa **221P V1.1**, Amlogic S912 (`gxm`), 2 GB LPDDR3, eMMC 16 GB |
-| Sistema | slimBOXtv ATV 9.20, Android 9, kernel 4.9.113 (aparece como modelo `H96pro`) |
-| Chip Wi-Fi/BT | AP6255, SDIO `02D0:A9BF`, Bluetooth `BCM4345C0` por `/dev/ttyS1` |
-| Síntoma | Bluetooth no enciende; el interruptor vuelve solo a apagado |
-| Estado | Probado: Bluetooth enciende, carga el firmware del chip y busca dispositivos |
+| Caja | Sunvell T95Z Plus, placa 221P V1.1, Amlogic S912 (`gxm`), 2 GB LPDDR3, eMMC 16 GB |
+| Chip Wi-Fi/BT | AP6255 (Broadcom BCM4345), SDIO `02D0:A9BF`, Bluetooth `BCM4345C0` por `/dev/ttyS1` |
+| Sistema probado | slimBOXtv ATV 9.20 para H96 Pro, Android 9, kernel 4.9.113 (aparece como modelo `H96pro`) |
 
-## El problema, en corto
+## Qué sistema operativo funciona
+
+| Sistema | Estado en la 221P | Notas |
+|---|---|---|
+| **slimBOXtv ATV 9.20 (versión H96 Pro)**, build `PI.2603` | ✅ **Funciona**, es el que se usa | Estable reproduciendo **hasta 1080p**. Bluetooth requiere [este fix](#fix-de-bluetooth). Display LED apagado. |
+| Firmware de fábrica `T5ZPLP1016` (Android 7.1.2) | ✅ Funciona (es el original) | Bluetooth y display LED funcionan, pero el sistema es viejo. De aquí sale el driver del fix. |
+| slimBOXtv ATV 9.21 para T95Z Plus | ⚠️ **No recomendado**, no se instaló | Trae Bluetooth y LED, pero su cargador configura la DDR a 912 (fábrica 720) y su DTB es de 3 GB. Sin confirmar para 221P/LPDDR3. [Detalles](docs/hardware.md#memoria-ddr-y-estabilidad). |
+
+### Límite importante: solo 1080p
+
+Con el SlimBOX 9.20 la caja **se reinicia o se cuelga al reproducir video 2K o 4K** (el primer fallo fue con HEVC
+3840 × 1606). **La solución fue no reproducir nada por encima de 1080p.** Desde entonces funciona estable.
+
+- 1080p va bien tanto en **H.264 como en HEVC** (8 y 10 bits), por hardware y sin fotogramas perdidos
+  ([pruebas](docs/hardware.md#decodificación-de-video)). El problema es la resolución, no el códec.
+- En Stremio, se filtra con Torrentio configurado así:
+  ```
+  https://torrentio.strem.fun/qualityfilter=brremux,hdrall,dolbyvision,dolbyvisionwithhdr,4k,scr,cam,unknown/manifest.json
+  ```
+  Otros addons de torrents sin filtro de calidad siguen mostrando 4K; conviene quitarlos.
+- La causa de fondo no está confirmada. Una hipótesis es el reloj de la DDR, que el cargador instalado pone un
+  6,67 % por encima del de fábrica (768 contra 720). No hay pruebas suficientes para afirmarlo ([análisis](docs/hardware.md#memoria-ddr-y-estabilidad)).
+
+# Fix de Bluetooth
+
+**Estado: probado.** Bluetooth enciende, carga el firmware del chip y busca dispositivos.
+
+## El problema
 
 El firmware trae **el driver de Bluetooth de otro fabricante**. `/vendor/lib/libbt-vendor.so` es el driver de
 **Qualcomm** (QCA6174, "rome"), pero el chip de la caja es **Broadcom**. Al encender, el driver le habla al chip en
@@ -35,33 +63,6 @@ Bluetooth para este chip (`BCM4345C0.hcd`) también está en el sistema; solo fa
 Por qué funciona un driver de Android 7 en Android 9: la interfaz entre el HAL de Bluetooth y `libbt-vendor.so`
 (`bt_vendor_lib.h`) no cambió, y todas las librerías que necesita existen en el SlimBOX.
 El paso a paso del diagnóstico, con los logs, está en [docs/diagnostico.md](docs/diagnostico.md).
-
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [docs/diagnostico.md](docs/diagnostico.md) | Cómo se encontró la causa, con los logs reales, y por qué el display LED no se puede activar así |
-| [docs/hardware.md](docs/hardware.md) | Placa, SoC, RAM, eMMC, AP6255, display, análisis de la DDR, notas de estabilidad y pruebas de video |
-| [docs/software.md](docs/software.md) | ROM instalada, firmwares analizados, los dos drivers Broadcom posibles, herramientas usadas y otros ajustes de la caja |
-
-## Contenido
-
-```
-fix/
-  vendor/lib/libbt-vendor.so               driver Broadcom (del firmware de fábrica T95Z Plus)
-  vendor/etc/bluetooth/bt_vendor.conf      config con la ruta del firmware
-  system/etc/bluetooth/bt_vendor.conf      la misma config, en la ruta que el driver lee
-scripts/
-  install.sh                               instala el fix por ADB, con respaldo y verificación
-  revert.sh                                vuelve al estado original
-  aml_unpack.py                            extrae particiones de un aml_upgrade_package.img
-docs/
-  diagnostico.md                           cómo se encontró la causa, con logs
-  hardware.md                              hardware de la caja, DDR y estabilidad
-  software.md                              ROM, firmwares, herramientas y otros ajustes
-```
-
-`libbt-vendor.so`: SHA-256 `68dc5f64c68d7bba98379a2392b681a1bc376f1d7a6ad6db2b38e1649dfa9dd3`
 
 ## Requisitos
 
@@ -133,11 +134,6 @@ Restaura los archivos de `/sdcard/bt-fix-backup/` y borra la config agregada en 
 - **Actualizaciones:** si se reinstala o actualiza el SlimBOX, se sobrescribe `/vendor` y hay que volver a aplicar el fix.
 - **Otras cajas:** el script se niega a instalar si no detecta el chip AP6255 (`02D0:A9BF`). En una caja con otro chip,
   este driver no sirve.
-- **¿Y el SlimBOX hecho para T95Z Plus?** Existe (`sbx_sunvell_t95z_plus_*`, en [slimboxtv.ru](https://slimboxtv.ru))
-  y trae el driver Broadcom y el display LED. Pero en la placa **221P con LPDDR3** no se recomienda instalarlo sin
-  más validación: su cargador configura la DDR a 912 (fábrica: 720) y su DTB se declara de 3 GB.
-  Detalles en [docs/hardware.md](docs/hardware.md#memoria-ddr-y-estabilidad). Este fix evita tocar el cargador y el DTB.
-- **Display LED del frente:** no se puede activar con este método. La explicación está al final de [docs/diagnostico.md](docs/diagnostico.md#8-sobre-el-display-led-del-frente).
 
 ## Sacar el driver uno mismo del firmware de fábrica
 
@@ -149,10 +145,56 @@ python scripts/aml_unpack.py aml_upgrade_package.img out system   # desempaqueta
 sha256sum libbt-vendor.so                                         # debe coincidir con el de arriba
 ```
 
-## Licencia
+# Posible fix del display LED
+
+**Estado: no probado.** El paso clave escribe el device tree de la caja y puede dejarla sin arrancar.
+Todo el detalle está en **[docs/leds.md](docs/leds.md)**.
+
+En resumen:
+
+- El reloj frontal (controlador tipo FD628) lo maneja el driver libre **OpenVFD**. El `openvfd.ko` del SlimBOX 9.21
+  de T95Z Plus es del mismo kernel y **carga** en el 9.20 de H96 Pro.
+- No se activa porque el DTB de H96 Pro no tiene el nodo `compatible = "open,vfd"`, y el kernel no admite overlays.
+- `scripts/dtb_add_openvfd.py` genera el DTB con ese nodo. Se probó sobre una copia del DTB de la caja: solo agrega
+  3 propiedades y no cambia nada más.
+- Faltaría escribir ese DTB en `/dev/dtb`, instalar el módulo y `OpenVFDService` (pines CLK 71, DAT 72, STB 70)
+  y reiniciar. Ese paso no se ha hecho.
+
+
+# Documentación y contenido del repo
+
+| Documento | Contenido |
+|---|---|
+| [docs/diagnostico.md](docs/diagnostico.md) | Cómo se encontró la causa del fallo de Bluetooth, con los logs reales |
+| [docs/leds.md](docs/leds.md) | Posible fix del display LED: qué se comprobó, procedimiento, riesgos y cómo revertir |
+| [docs/hardware.md](docs/hardware.md) | Placa, SoC, RAM, eMMC, AP6255, display, análisis de la DDR, notas de estabilidad y pruebas de video |
+| [docs/software.md](docs/software.md) | ROM instalada, firmwares analizados, los dos drivers Broadcom posibles, herramientas usadas y otros ajustes de la caja |
+
+## Archivos
+
+```
+fix/
+  vendor/lib/libbt-vendor.so               driver Broadcom (del firmware de fábrica T95Z Plus)
+  vendor/etc/bluetooth/bt_vendor.conf      config con la ruta del firmware
+  system/etc/bluetooth/bt_vendor.conf      la misma config, en la ruta que el driver lee
+scripts/
+  install.sh                               instala el fix por ADB, con respaldo y verificación
+  revert.sh                                vuelve al estado original
+  aml_unpack.py                            extrae particiones de un aml_upgrade_package.img
+  dtb_add_openvfd.py                       genera un DTB con el nodo openvfd (para el fix del LED)
+docs/
+  diagnostico.md                           cómo se encontró la causa, con logs
+  leds.md                                  posible fix del display LED (no probado)
+  hardware.md                              hardware de la caja, DDR y estabilidad
+  software.md                              ROM, firmwares, herramientas y otros ajustes
+```
+
+`libbt-vendor.so`: SHA-256 `68dc5f64c68d7bba98379a2392b681a1bc376f1d7a6ad6db2b38e1649dfa9dd3`
+
+# Licencia
 
 Los scripts y la documentación son MIT (ver [LICENSE](LICENSE)). `libbt-vendor.so` es un binario de
 Broadcom/Sunvell sacado del firmware de fábrica de la T95Z Plus; se incluye solo para hacer funcionar ese mismo
 hardware y no está cubierto por la licencia MIT.
 
-Sin garantía: modificar `/vendor` y `/system` es bajo tu responsabilidad. El script respalda antes de tocar nada.
+Sin garantía: modificar `/vendor`, `/system` o el device tree es bajo tu responsabilidad.

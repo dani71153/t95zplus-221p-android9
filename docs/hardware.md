@@ -32,7 +32,7 @@ y del análisis de los firmwares. Lo que no se pudo confirmar está marcado como
   más `libqbled.so` y la herramienta `/system/bin/FD628_Demo`.
 - El SlimBOX específico de T95Z Plus lo maneja con **OpenVFD** y estos pines:
   `vfd_gpio_clk=0,71,0 vfd_gpio_dat=0,72,0 vfd_gpio_stb=0,70,0 vfd_chars=0,1,2,3,4 vfd_dot_bits=0,1,2,3,4,5,6 vfd_display_type=0x01,0x00,0x00,0x00`.
-- En el SlimBOX de H96 Pro no funciona; ver [diagnostico.md §8](diagnostico.md#8-sobre-el-display-led-del-frente).
+- En el SlimBOX de H96 Pro no funciona. Posible fix, no probado: [leds.md](leds.md).
 
 ## Memoria (DDR) y estabilidad
 
@@ -50,6 +50,7 @@ Resultado resumido:
   `/sys/class/aml_ddr/freq = 384 MHz` (768 / 2).
 - La tabla `ddrs` de 384 bytes difiere en 10 bytes de la de fábrica. Las tablas `ddrt` (336 bytes) y `pll` (64 bytes)
   son idénticas en fábrica e instalada.
+- **Solución práctica:** reproducir solo hasta 1080p. Con ese límite la caja funciona estable con el SlimBOX 9.20.
 - **No está demostrado** que la DDR sea la causa de los reinicios. Hubo un reinicio tras reproducir HEVC 3840 × 1606 y
   un `kernel_panic` registrado en pstore (fallo en `file_has_perm` a los ~12,8 s del arranque). Eso no distingue entre
   alimentación, RAM, driver u otra causa.

@@ -136,4 +136,4 @@ El módulo (vermagic `4.9.y`) carga en el SlimBOX H96 Pro, pero el driver solo s
 `openvfd` del *device tree*, que el DTB de H96 Pro no tiene, y el kernel no admite overlays
 (`# CONFIG_OF_OVERLAY is not set`). Activarlo exige editar `/dev/dtb`, con riesgo de que la caja no arranque,
 o instalar el SlimBOX de T95Z Plus, que tampoco se recomienda en esta placa sin más validación
-(ver [hardware.md](hardware.md#memoria-ddr-y-estabilidad)). Queda fuera de este repo.
+(ver [hardware.md](hardware.md#memoria-ddr-y-estabilidad)). El procedimiento posible, no probado, está en [leds.md](leds.md).
