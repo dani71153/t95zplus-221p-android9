@@ -5,6 +5,7 @@ Guía para la **Sunvell T95Z Plus** (Amlogic S912, placa **221P V1.1**, 2 GB LPD
 1. **[Qué sistema operativo funciona](#qué-sistema-operativo-funciona)** en esta placa y con qué límite.
 2. **[Fix de Bluetooth](#fix-de-bluetooth)**: probado en la caja.
 3. **[Fix del display LED](#fix-del-display-led)**: probado en la caja (escribe el device tree).
+4. **[Qué launcher usar](#qué-launcher-usar)**: cuatro launchers medidos en la caja; el de serie no es el mejor.
 
 | | |
 |---|---|
@@ -190,11 +191,30 @@ bash scripts/revert-leds.sh                                         # vuelve al 
 ```
 
 Los dos binarios no están en el repo; [docs/leds.md](docs/leds.md#archivos-necesarios) explica cómo sacarlos del SlimBOX 9.21.
+# Qué launcher usar
+
+Medidos en la caja, con el mismo procedimiento (detalle y método en **[docs/launchers.md](docs/launchers.md)**):
+
+| Launcher | CPU en reposo | CPU navegando | RAM |
+|---|---|---|---|
+| **TV Launcher** (F-Droid, `com.tvlauncher`) | **1 %** | **1 %** | **26 MB** |
+| Couchy Launcher (F-Droid) | 0 % | 23 % | ~60 MB |
+| Google TV (de serie) | 3–5 % | 12–21 % | ~75 MB |
+| FLauncher | **96 %** | **108 %** | 64 MB |
+
+**Recomendado: TV Launcher.** FLauncher, que muchas guías ponen como "el más liviano", en esta caja redibuja la
+pantalla sin parar y ocupa un núcleo entero, y eso hace que el control se sienta lento.
+Para medir en tu caja: `bash scripts/bench-launchers.sh paquete/.Actividad ...`.
+
+El mismo documento explica cómo diagnosticar el control remoto. En esta caja, la tecla "arriba" fallaba por el
+contacto gastado del control, no por el software.
+
 # Documentación y contenido del repo
 
 | Documento | Contenido |
 |---|---|
 | [docs/diagnostico.md](docs/diagnostico.md) | Cómo se encontró la causa del fallo de Bluetooth, con los logs reales |
+| [docs/launchers.md](docs/launchers.md) | Comparativa medida de launchers, método, ajustes que liberan RAM y diagnóstico del control remoto |
 | [docs/leds.md](docs/leds.md) | Fix del display LED: por qué no funcionaba, resultado de la prueba, procedimiento, riesgos y cómo revertir |
 | [docs/hardware.md](docs/hardware.md) | Placa, SoC, RAM, eMMC, AP6255, display, análisis de la DDR, notas de estabilidad y pruebas de video |
 | [docs/software.md](docs/software.md) | ROM instalada, firmwares analizados, los dos drivers Broadcom posibles, herramientas usadas y otros ajustes de la caja |
@@ -213,11 +233,13 @@ scripts/
   revert.sh                                vuelve al estado original
   aml_unpack.py                            extrae particiones de un aml_upgrade_package.img
   dtb_add_openvfd.py                       genera un DTB con el nodo openvfd (para el fix del LED)
+  bench-launchers.sh                       mide CPU y RAM de launchers en la caja
   install-leds.sh                          instala el fix del LED por ADB, con respaldo y verificación
   revert-leds.sh                           vuelve al DTB original y quita el fix del LED
 docs/
   diagnostico.md                           cómo se encontró la causa, con logs
   leds.md                                  fix del display LED
+  launchers.md                             comparativa de launchers y diagnóstico del control
   hardware.md                              hardware de la caja, DDR y estabilidad
   software.md                              ROM, firmwares, herramientas y otros ajustes
 ```

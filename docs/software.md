@@ -62,6 +62,9 @@ No los hace `install.sh`. Se documentan como referencia:
 | Perfil de torrent de Stremio | Default (55 conexiones, ~28 Mbps máx.) | Fast (200 conexiones, sin límite práctico) | Mejor carga en torrents con pocos peers |
 | Torrentio | sin filtros | `qualityfilter=brremux,hdrall,dolbyvision,dolbyvisionwithhdr,4k,scr,cam,unknown` | Solo 1080p o menos, y evita fuentes 4K |
 | `com.android.launcher3` | habilitado, ~33 MB de RAM | deshabilitado (`pm disable-user`) | Launcher de respaldo sin uso; reversible con `pm enable` |
+| `com.google.android.tvrecommendations` | habilitado, ~19 MB | deshabilitado (`pm disable-user`) | Solo genera sugerencias de Google en el inicio |
+| Launcher | Google TV | TV Launcher (F-Droid) | Un tercio de la RAM y ~0 % de CPU; ver [launchers.md](launchers.md) |
+| Zona horaria | `Europe/Moscow` (la del SlimBOX, que es ruso) | la local (`service call alarm 3 s16 Continente/Ciudad`, p. ej. `America/Mexico_City`) | La caja mostraba la hora de Moscú; la hora UTC ya estaba bien sincronizada |
 
 Los ajustes del servidor de Stremio se aplican por su API local:
 
