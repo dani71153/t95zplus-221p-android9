@@ -5,7 +5,7 @@ que tiene instalado **slimBOXtv ATV 9.20** en su versión para **H96 Pro**.
 
 | | |
 |---|---|
-| Caja | Sunvell T95Z Plus, Amlogic S912 (`gxm`), 2 GB RAM |
+| Caja | Sunvell T95Z Plus, placa **221P V1.1**, Amlogic S912 (`gxm`), 2 GB LPDDR3, eMMC 16 GB |
 | Sistema | slimBOXtv ATV 9.20, Android 9, kernel 4.9.113 (aparece como modelo `H96pro`) |
 | Chip Wi-Fi/BT | AP6255, SDIO `02D0:A9BF`, Bluetooth `BCM4345C0` por `/dev/ttyS1` |
 | Síntoma | Bluetooth no enciende; el interruptor vuelve solo a apagado |
@@ -36,6 +36,14 @@ Por qué funciona un driver de Android 7 en Android 9: la interfaz entre el HAL 
 (`bt_vendor_lib.h`) no cambió, y todas las librerías que necesita existen en el SlimBOX.
 El paso a paso del diagnóstico, con los logs, está en [docs/diagnostico.md](docs/diagnostico.md).
 
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/diagnostico.md](docs/diagnostico.md) | Cómo se encontró la causa, con los logs reales, y por qué el display LED no se puede activar así |
+| [docs/hardware.md](docs/hardware.md) | Placa, SoC, RAM, eMMC, AP6255, display, análisis de la DDR, notas de estabilidad y pruebas de video |
+| [docs/software.md](docs/software.md) | ROM instalada, firmwares analizados, los dos drivers Broadcom posibles, herramientas usadas y otros ajustes de la caja |
+
 ## Contenido
 
 ```
@@ -49,6 +57,8 @@ scripts/
   aml_unpack.py                            extrae particiones de un aml_upgrade_package.img
 docs/
   diagnostico.md                           cómo se encontró la causa, con logs
+  hardware.md                              hardware de la caja, DDR y estabilidad
+  software.md                              ROM, firmwares, herramientas y otros ajustes
 ```
 
 `libbt-vendor.so`: SHA-256 `68dc5f64c68d7bba98379a2392b681a1bc376f1d7a6ad6db2b38e1649dfa9dd3`
@@ -123,9 +133,10 @@ Restaura los archivos de `/sdcard/bt-fix-backup/` y borra la config agregada en 
 - **Actualizaciones:** si se reinstala o actualiza el SlimBOX, se sobrescribe `/vendor` y hay que volver a aplicar el fix.
 - **Otras cajas:** el script se niega a instalar si no detecta el chip AP6255 (`02D0:A9BF`). En una caja con otro chip,
   este driver no sirve.
-- **La solución "de raíz"** es instalar el SlimBOX hecho para T95Z Plus (`sbx_sunvell_t95z_plus_*`, desde
-  [slimboxtv.ru](https://slimboxtv.ru)), que ya trae el driver Broadcom y además el display LED del frente.
-  Implica reinstalar con USB Burning Tool y perder todo lo instalado. Este repo es para quien no quiere hacer eso.
+- **¿Y el SlimBOX hecho para T95Z Plus?** Existe (`sbx_sunvell_t95z_plus_*`, en [slimboxtv.ru](https://slimboxtv.ru))
+  y trae el driver Broadcom y el display LED. Pero en la placa **221P con LPDDR3** no se recomienda instalarlo sin
+  más validación: su cargador configura la DDR a 912 (fábrica: 720) y su DTB se declara de 3 GB.
+  Detalles en [docs/hardware.md](docs/hardware.md#memoria-ddr-y-estabilidad). Este fix evita tocar el cargador y el DTB.
 - **Display LED del frente:** no se puede activar con este método. La explicación está al final de [docs/diagnostico.md](docs/diagnostico.md#8-sobre-el-display-led-del-frente).
 
 ## Sacar el driver uno mismo del firmware de fábrica
