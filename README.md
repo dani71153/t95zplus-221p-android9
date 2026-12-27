@@ -24,9 +24,9 @@ Guía para la **Sunvell T95Z Plus** (Amlogic S912, placa **221P V1.1**, 2 GB LPD
 
 | Sistema | Archivo | SHA-256 del archivo | Contenido |
 |---|---|---|---|
-| **Original de fábrica** (Android 7.1.2, `T5ZPLP1016`) | `v1016-EB-AGCF-LPDDR3-2G.rar` (591 MiB) | `a8f55fcec04cf848494c0cb1e4ac85c3dd623e01aeb1ac3f99ab8b16d634cda3` | Carpeta `v1016-EB-AGCF-LPDDR3-2G/` con `aml_upgrade_package.img` (1.34 GiB, para USB Burning Tool), `u-boot.bin.sd.bin`, `aml_sdc_burn.ini` y `BootcardMaker.exe` |
+| **Original de fábrica** (Android 7.1.2, `T5ZPLP1016`) | `v1016-EB-AGCF-LPDDR3-2G.rar` (590 MiB) | `a8f55fcec04cf848494c0cb1e4ac85c3dd623e01aeb1ac3f99ab8b16d634cda3` | Carpeta `v1016-EB-AGCF-LPDDR3-2G/` con `aml_upgrade_package.img` (1.34 GiB, para USB Burning Tool), `u-boot.bin.sd.bin`, `aml_sdc_burn.ini` y `BootcardMaker.exe` |
 | **SlimBOX 9.20 H96 Pro** (el que funciona) | *no se conserva el archivo descargado* | — | Se identifica por las propiedades de abajo |
-| SlimBOX 9.21 T95Z Plus (no recomendado) | `sbx_sunvell_t95z_plus_2_16_atv_9_21.zip` (784 MiB) | `ab0b53609c6556c5c385125f323478f320980f1988cb2dc1ac1e82b09454dcc1` | `sbx_sunvell_t95z_plus_2_16_atv_9_21.img` (para USB Burning Tool) |
+| SlimBOX 9.21 T95Z Plus (no recomendado) | `sbx_sunvell_t95z_plus_2_16_atv_9_21.zip` (783 MiB) | `ab0b53609c6556c5c385125f323478f320980f1988cb2dc1ac1e82b09454dcc1` | `sbx_sunvell_t95z_plus_2_16_atv_9_21.img` (para USB Burning Tool) |
 
 El archivo del SlimBOX de H96 Pro instalado no se guardó. Para encontrar el mismo en [slimboxtv.ru](https://slimboxtv.ru),
 estas son sus propiedades, leídas de la caja:
